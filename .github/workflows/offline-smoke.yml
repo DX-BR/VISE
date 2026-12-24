@@ -33,6 +33,14 @@ jobs:
         run: cmake --build build --config ${{ matrix.config }} --parallel 4
       - name: Test
         run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure --no-tests=error
+      - name: Upload the VFS plugin for an in-game test
+        if: matrix.config == 'Release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vise-vfs-asi
+          path: build/plugins/vise-vfs/Release/vise-vfs.asi
+          if-no-files-found: error
+          retention-days: 7
       - name: Test Windows CLI installs and recovery
         if: matrix.config == 'Release'
         run: python scripts/test-vise-manage.py
