@@ -569,6 +569,7 @@ cmake --install build/sdk --prefix "C:/path/to/VISE-SDK"
 - [VISE Menu (`vise-menu.asi`)](plugins/vise-menu/README.md) — Controls, themes, menu tree, and build/test commands
 - [Loose-File VFS & Stream Override Loader (`vise-vfs.asi`)](plugins/vise-vfs/README.md) — Layer 1 `mods/<mount>/<path>` mount overrides + Layer 2 `mods/stream/` single-file streaming overrides & add-on assets (zero `.rpf` copying)
 - [Vehicle Forge Add-on Vehicles](docs/vehicle-addons.md) — Install and spawn custom GLB/glTF vehicles built with Vehicle Forge: startup VFS contract, `vise-vfs` add-on probing, the menu Add-on Vehicles page, and Luau discovery
+- [Custom Vehicles](docs/custom-vehicles.md) — Add a copy of a stock vehicle under its own name with one command, list the added ones and remove them.
 - [Luau Mod Starter Pack & Helper Library](scripts/examples/README.md) — [`scripts/lib/`](scripts/lib/) stdlib + all showcase `.luau` mods and hotkeys
 - [Native Game UI Reference (`vise_gameui_api_v1` / `vise.gameui`)](docs/ui/README.md) — Native HUD notices, prompts, pictures, alert pages, pause/settings rows, phone wallpaper/apps, and radio wheel integration
 - [Game Function Hooks (C ABI 1.6)](docs/hooks.md) — `register_hook` / `unregister_hook`: put a C/C++ detour in front of a game function by its image offset, with expected-byte checks and automatic removal

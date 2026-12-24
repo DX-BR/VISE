@@ -113,6 +113,7 @@ jobs:
           python3 scripts/test-generate-ragetools-prs.py
           python3 scripts/promote-discovered-natives.py --check
           python3 scripts/test-profile-diff.py
+          python3 scripts/test-stream-vehicle.py
           python3 scripts/test-stream-prop.py
           python3 scripts/test-import-prop.py
           python3 scripts/test-stream-texture.py
