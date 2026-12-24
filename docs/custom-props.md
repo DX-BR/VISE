@@ -46,7 +46,10 @@ part fails, nothing is written.
 - **Refused**: Draco or meshopt compression and KTX2 textures (export without
   them), and models above 65,535 vertices.
 - **Bounds** are the model's own, so a prop much larger than the donor does not
-  vanish at the edge of the screen. The **collision is still the donor's**.
+  vanish at the edge of the screen.
+- **Collision** is one solid box around the whole model, for people, vehicles,
+  objects and shots alike: nothing passes through its openings.
+  `--no-collision` leaves it out, for a prop attached to a vehicle or a person.
 - **From a distance** the colours fade to flat grey, as with any loose model:
   the game reads only the largest levels of its texture.
 

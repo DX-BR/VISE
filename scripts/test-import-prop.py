@@ -18,9 +18,11 @@ from unittest.mock import patch
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "stream-prop"))
 
+import collision  # noqa: E402
 import gltf  # noqa: E402
 import import_prop  # noqa: E402
 import map_types  # noqa: E402
+import rsc8  # noqa: E402
 from mesh import Mesh, _cross, _dot, _sub  # noqa: E402
 
 try:
@@ -344,6 +346,70 @@ def pool_file(path, records):
     path.write_bytes(data + struct.pack(f"<{len(keys)}Q", *keys))
 
 
+class CollisionTests(Case):
+    """A drawable with only what the collision needs: a composite of four children, two of them the boxes."""
+
+    ROOT, LIST, FLAGS, MATRICES, TREE, NODES, CHILD = 0x100, 0x200, 0x240, 0x300, 0x400, 0x480, 0x600
+    KINDS = (0x2, 0x3C, 0x3E, 0x1000000000)
+
+    def donor(self, kinds=KINDS):
+        s = bytearray(0xA00)
+        pointer = lambda at, to: struct.pack_into("<Q", s, at, collision.BASE + to)
+        pointer(0xC8, self.ROOT)
+        s[self.ROOT + 0x10] = 6
+        for at, to in ((0x70, self.LIST), (0x78, self.MATRICES), (0x80, self.MATRICES), (0x88, self.FLAGS), (0xA0, self.TREE)):
+            pointer(self.ROOT + at, to)
+        struct.pack_into("<2H", s, self.ROOT + 0x98, 4, 4)
+        for i, kind in enumerate(kinds):
+            pointer(self.LIST + 8 * i, self.CHILD + 0x100 * i)
+            s[self.CHILD + 0x100 * i + 0x10] = 3 if i < 2 else 13
+            struct.pack_into("<2Q", s, self.FLAGS + 16 * i, kind, 0x77)
+            struct.pack_into("<I", s, self.CHILD + 0x100 * i + 0x4C, 0x1000437C)
+        pointer(self.TREE + 0x50, self.NODES)
+        struct.pack_into("<2I", s, self.TREE + 0x58, 7, 9)
+        return bytes(rsc8.HEADER_SIZE) + bytes(s)
+
+    def floats(self, data, at, count=3):
+        return [round(v, 4) for v in struct.unpack_from(f"<{count}f", data, rsc8.HEADER_SIZE + at)]
+
+    def flags(self, data):
+        return [struct.unpack_from("<2Q", data, rsc8.HEADER_SIZE + self.FLAGS + 16 * i) for i in range(4)]
+
+    def test_both_boxes_take_the_size_and_the_details_meet_nothing(self):
+        out = collision.set_box(self.donor(), (-1, 0, 0), (1, 1, 4))
+        self.assertEqual(len(out), len(self.donor()))
+        self.assertEqual((self.floats(out, self.ROOT + 0x20), self.floats(out, self.ROOT + 0x30)), ([1, 1, 4], [-1, 0, 0]))
+        for i in range(2):
+            child = self.CHILD + 0x100 * i
+            self.assertEqual(self.floats(out, child + 0x20, 4), [1, 0.5, 2, 0.04])
+            self.assertEqual(self.floats(out, child + 0x30), [-1, -0.5, -2])
+            self.assertEqual(self.floats(out, child + 0x60, 4), [1.4167, 1.6667, 0.4167, 8])
+            self.assertEqual(self.floats(out, self.MATRICES + 64 * i, 15), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0.5, 2])
+            self.assertEqual(struct.unpack_from("<I", out, rsc8.HEADER_SIZE + child + 0x4C)[0], 0x1000437C)
+        self.assertEqual(self.flags(out), [(0x2, 0x77), (0x3C, 0x77), (0, 0), (0, 0)])
+
+    def test_every_node_of_the_tree_reaches_the_whole_box(self):
+        out = collision.set_box(self.donor(), (-1, 0, 0), (1, 1, 4))
+        middle, step = self.floats(out, self.TREE + 0x20), struct.unpack_from("<3f", out, rsc8.HEADER_SIZE + self.TREE + 0x40)
+        for n in range(7):
+            node = struct.unpack_from("<6h", out, rsc8.HEADER_SIZE + self.NODES + 16 * n)
+            reach = [round(middle[k % 3] + node[k] * step[k % 3], 4) for k in range(6)]
+            self.assertEqual(reach, [-1, 0, 0, 1, 1, 4])
+
+    def test_flat_models_get_some_thickness(self):
+        out = collision.set_box(self.donor(), (0, 0, 0), (1, 1, 0))
+        self.assertEqual(self.floats(out, self.CHILD + 0x20), [0.5, 0.5, collision.THINNEST])
+
+    def test_no_collision(self):
+        out = collision.set_box(self.donor(), (0, 0, 0), (1, 1, 1), solid=False)
+        self.assertEqual(self.flags(out), [(0, 0)] * 4)
+
+    def test_another_donor_stops(self):
+        self.fails("lacks the two boxes", collision.set_box, self.donor((0x2, 0x2, 0, 0)), (0,) * 3, (1,) * 3)
+        self.fails("not the expected one", collision.set_box, bytes(0x400), (0,) * 3, (1,) * 3)
+        self.fails("not the expected one", collision.set_box, b"short", (0,) * 3, (1,) * 3)
+
+
 @unittest.skipUnless(HAS_PIL, "Pillow is not installed")
 class CommandTests(Case):
     """The whole command, with the donor's drawable and archetype writers stubbed."""
@@ -368,6 +434,7 @@ class CommandTests(Case):
 
         for target, name, new in ((import_prop, "drawable", lambda *a: b"drawable"),
                                   (import_prop.zdr_slots, "patch_slots", slots),
+                                  (import_prop.collision, "set_box", self.box),
                                   (import_prop.map_types, "set_bounds", self.bounds)):
             p = patch.object(target, name, new)
             p.start()
@@ -376,6 +443,10 @@ class CommandTests(Case):
     def bounds(self, system, model, lo, hi, centre, radius):
         self.got = (model, lo, hi, centre)
         return system
+
+    def box(self, data, lo, hi, solid):
+        self.got_box = (lo, hi, solid)
+        return data
 
     def run_it(self, *extra, name="my_prop"):
         out = io.StringIO()
@@ -394,6 +465,9 @@ class CommandTests(Case):
                                             "textures/vise_import_gloss.dgtex", "textures/vise_import_relief.dgtex"])
         self.assertIn("my_prop", text)
         self.assertEqual(self.got, ("my_prop", (-2, 0, 0), (0, 0, 2), [-1, 0, 1]))
+        self.assertEqual(self.got_box, ((-2, 0, 0), (0, 0, 2), True))
+        self.run_it("--no-collision")
+        self.assertFalse(self.got_box[2])
         added = {import_prop.dgtex.read_dgtex(p)["key"] for p in (self.mods / "textures").iterdir()}
         self.assertEqual({key for key, _ in self.slots.values()}, added)
         self.assertEqual(len(self.slots), 3)

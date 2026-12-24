@@ -18,7 +18,7 @@ own game with OpenRAGE, see docs/custom-props.md: the drawable
 Prop_Am_Camera_Action_01a and the archetype file am_electronics.
 
 All materials share one texture, so a model with several gets an atlas. The
-collision is still the donor's. Needs Pillow (py -m pip install pillow).
+collision is one box around the model. Needs Pillow (py -m pip install pillow).
 """
 import argparse
 import io
@@ -33,6 +33,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'stream-texture'))
 sys.path.insert(0, HERE)
+import collision  # noqa: E402
 import dgtex  # noqa: E402
 import drawable_write  # noqa: E402
 import gltf  # noqa: E402
@@ -314,6 +315,7 @@ def run(a):
         notes.append('that is an unusual size for a prop: --scale 0.01 turns centimetres into metres')
     dr = drawable(donor_dr, dr_flags, mesh)
     dr = zdr_slots.patch_slots(dr, {zdr_slots.resolve_slot(s): (dgtex.mm3_64(t), dgtex.joaat(t)) for s, t in slots.items()})
+    dr = collision.set_box(dr, lo, hi, solid=not a.no_collision)
     centre = [(lo[k] + hi[k]) / 2 for k in range(3)]
     radius = max(math.dist(p, centre) for p in mesh.pos)
     typ = map_types.make(donor_typ, DEFAULT_MODEL, a.name)
@@ -345,6 +347,8 @@ def main(argv=None):
     ap.add_argument('--origin', choices=('keep', 'base', 'centre'), default='keep',
                     help='move the origin to the middle of the underside or of the model (default: keep it)')
     ap.add_argument('--double-sided', action='store_true', help='draw both sides of every face (twice the triangles)')
+    ap.add_argument('--no-collision', action='store_true',
+                    help='let everything pass through the prop (for one attached to a vehicle or a person)')
     run(ap.parse_args(argv))
 
 
