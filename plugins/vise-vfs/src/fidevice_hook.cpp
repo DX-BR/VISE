@@ -123,7 +123,7 @@ constexpr uint64_t kInvalidHandle = ~uint64_t{0};
 using OpenFn = uint64_t (*)(FiDeviceObject*, const char*, uint8_t);
 using SizeFn = uint32_t (*)(FiDeviceObject*, uint64_t);
 using Size64Fn = uint64_t (*)(FiDeviceObject*, uint64_t);
-using ReadFn = int32_t (*)(FiDeviceObject*, uint64_t, uint64_t, void*, int32_t);
+using ReadFn = int32_t (*)(FiDeviceObject*, uint64_t, void*, int32_t);
 using CloseFn = int32_t (*)(FiDeviceObject*, uint64_t);
 
 bool read_loose_base(const std::string& utf8_path, std::string& out) {
@@ -199,7 +199,7 @@ bool read_stock_base(GetDeviceFn original, const char* filename, std::string& ou
     while (off < nbytes) {
         const uint64_t remain = nbytes - off;
         const int32_t want = static_cast<int32_t>(remain > (1ull << 20) ? (1ull << 20) : remain);
-        const int32_t got = read(dev, handle, off, out.data() + static_cast<std::size_t>(off), want);
+        const int32_t got = read(dev, handle, out.data() + static_cast<std::size_t>(off), want);
         if (got < 0) {
             out.clear();
             return false;

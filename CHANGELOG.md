@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - **Base-mip residency under VODKA (`plugins/vise-textures/`, #392):** the check of the game's texture lookup compared a TLS load that VODKA rewrites, so added textures never got their base mips requested and props still turned grey at a distance. Those bytes are now skipped, and a function that does differ is named in the log.
+- **Crash when an XML patch targets a file inside an archive (`plugins/vise-vfs/`):** the stock file was opened with the device's `Open` and read with its `ReadBulk`, which takes another kind of handle, so the game crashed at start-up. It is now read with the matching `Read`.
 
 ## [0.9.9] - 2026-12-24
 
