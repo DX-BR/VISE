@@ -17,6 +17,42 @@ For your own images on the model instead of the donor's palette, see
 texture files for `vise-textures.asi` and points the cloned model's shader 0
 slots at them.
 
+## Quick start: a GLB in one command
+
+`scripts/stream-prop/import_prop.py` makes the whole prop from a `.glb` or
+`.gltf` file: the model, its archetype and its textures. You need Python,
+Pillow (`py -m pip install pillow`) and, once, the two donor files of
+[step 1](#1-get-a-donor-from-your-own-game) in a folder.
+
+```text
+py -I scripts/stream-prop/import_prop.py chair.glb --name my_chair \
+    --game <GTA VI folder> --donor donor --mods <runner>/mods
+```
+
+Restart the game and spawn `my_chair` by name in the menu's Object Spawner or
+from a script. Importing again under the same name replaces the prop. If any
+part fails, nothing is written.
+
+- **Axes and size** follow glTF: metres, +y up, +z the front (the default of
+  Blender's exporter). `--scale 0.01` turns centimetres into metres.
+  `--origin base` puts the origin in the middle of the underside.
+- **Materials.** Base colours and base colour textures (PNG, JPEG, WebP) are
+  imported. The prop has one 256 x 256 texture: with several materials they
+  share it as an atlas, so each gets a part of those pixels. A texture that
+  repeats inside an atlas also shares its part between the repeats.
+- **Left out**, with a note when the file has them: transparency, normal,
+  roughness, metal and glow maps, vertex colours, skeletons, shape keys and
+  animations. Faces show from the front only; `--double-sided` draws both.
+- **Refused**: Draco or meshopt compression and KTX2 textures (export without
+  them), and models above 65,535 vertices.
+- **Bounds** are the model's own, so a prop much larger than the donor does not
+  vanish at the edge of the screen. The **collision is still the donor's**.
+- **From a distance** the colours fade to flat grey, as with any loose model:
+  the game reads only the largest levels of its texture.
+
+The steps below use the separate tools, for OBJ files, palette colours, several
+donor shaders or lighter models for the distance.
+
 ## 1. Get a donor from your own game
 
 The tool builds on a stock prop (the *donor*): its shaders and textures stay,
@@ -192,7 +228,8 @@ an already-open request can still resume attachment.
   accepted the permanent request. Loading happens asynchronously.
 - `STREAMING::IS_MODEL_VALID` (`u64->b`) with `vise.mm3_64("my_cam")` is true
   once the game knows the model.
-- `py -I scripts/test-stream-prop.py` runs the tool's tests (no game files).
+- `py -I scripts/test-stream-prop.py` and `py -I scripts/test-import-prop.py` run
+  the tools' tests (no game files).
 - `vise-mod-test tests/luau-lib/body_prop --lib scripts/lib --natives profiles/natives.1.0.2.1.json`
   runs the library's tests against a fake game whose chest sways (CTest
   `vise.offline.luau_lib.body_prop`).

@@ -196,5 +196,18 @@ def add(donor: bytes, donor_model: str, new_model: str) -> bytes:
     return bytes(m.s)
 
 
+def set_bounds(system: bytes, model: str, lo, hi, centre, radius: float) -> bytes:
+    """`system` with the box and sphere of `model`'s archetype replaced. The game
+    culls by them: with a small donor's, a larger model vanishes while in view."""
+    m = Meta(system)
+    p = _find(m, _archetypes(m)[1], model)
+    if p is None:
+        raise SystemExit(f'{model} is not among the archetypes')
+    at = m.where(p)
+    for field, values in (('bbMin', lo), ('bbMax', hi), ('bsCentre', centre), ('bsRadius', (radius,))):
+        struct.pack_into(f'<{len(values)}f', m.s, at + m.field('CBaseArchetypeDef', field), *values)
+    return bytes(m.s)
+
+
 def resource(system: bytes, sys_flags: int, gfx_flags: int) -> bytes:
     return rsc8.resource(system, b'', sys_flags, gfx_flags)
