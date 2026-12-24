@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 namespace vise_textures {
 
@@ -20,6 +21,22 @@ struct TextureSetApi {
     bool (*loaded)(std::uint32_t);
     void (*release)(std::uint32_t*);
 };
+
+// First bytes of a game function: a hex string with `??` for bytes that may
+// differ, such as code a runner rewrites when it maps the game image.
+[[nodiscard]] inline bool code_matches(std::span<const std::uint8_t> code, std::string_view pattern) {
+    const auto digit = [](char c) { return c <= '9' ? c - '0' : c - 'A' + 10; };
+    if (pattern.size() + 1 != code.size() * 3) {
+        return false;
+    }
+    for (std::size_t i = 0; i < code.size(); ++i) {
+        const char* two = pattern.data() + i * 3;
+        if (two[0] != '?' && code[i] != digit(two[0]) * 16 + digit(two[1])) {
+            return false;
+        }
+    }
+    return true;
+}
 
 struct BaseMipSet {
     // The game makes a stack copy and packs the count into 14 bits.

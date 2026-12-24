@@ -327,6 +327,14 @@ void test_added_single_mip_residency() {
     check(!set.requested() && !set.resident && releases == 1, "shutdown releases exactly once");
 }
 
+void test_code_patterns() {
+    const std::array<std::uint8_t, 4> code{0x56, 0x48, 0xEC, 0x0F};
+    check(code_matches(code, "56 48 EC 0F"), "same code matches");
+    check(code_matches(code, "56 ?? ?? 0F"), "rewritten bytes are skipped");
+    check(!code_matches(code, "56 ?? ?? 0E"), "bytes after the skipped ones still count");
+    check(!code_matches(code, "56 48 EC") && !code_matches(code, "56 48 EC 0F 90"), "the length must agree");
+}
+
 void test_plan_pool_replace() {
     const StockPool stock = make_stock();
     std::vector<std::string> log;
@@ -553,6 +561,7 @@ int main() {
     test_plan_pool_add();
     test_added_base_and_tail();
     test_added_single_mip_residency();
+    test_code_patterns();
     test_plan_pool_replace();
     test_plan_pool_alignment_gap();
     test_plan_all_dedupe_and_grouping();

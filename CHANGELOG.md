@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **One-command GLB prop import (`scripts/stream-prop/import_prop.py`, `docs/custom-props.md`):** turns a `.glb` or `.gltf` model into a ready add-on prop: drawable, archetype with the model's own bounds, and `.dgtex` textures linked to it. The collision is one box of the model's size, or none (`--no-collision`). Several materials are baked into one atlas, unsupported features are named, and nothing is written when a part fails.
+- **Installed Props page (`scripts/examples/installed_props.luau`, `scripts/stream-prop/installed_props.py`):** lists the add-on props in `mods/stream` with their sizes under the menu's Extensions, and spawns or deletes them without typing a name. `import_prop.py` refreshes the list after each import.
+- **One-command add-on vehicles (`scripts/stream-vehicle/clone_vehicle.py`, `docs/custom-vehicles.md`):** adds a copy of a stock vehicle under its own name, with its own model files, and registers it in the game's vehicle manifest and parts catalogue, so it spawns by name like a stock one. Everything is read from the user's own game. Several vehicles can be installed, listed and removed.
+
+### Fixed
+
+- **Base-mip residency under VODKA (`plugins/vise-textures/`, #392):** the check of the game's texture lookup compared a TLS load that VODKA rewrites, so added textures never got their base mips requested and props still turned grey at a distance. Those bytes are now skipped, and a function that does differ is named in the log.
+- **Crash when an XML patch targets a file inside an archive (`plugins/vise-vfs/`):** the stock file was opened with the device's `Open` and read with its `ReadBulk`, which takes another kind of handle, so the game crashed at start-up. It is now read with the matching `Read`.
+
 ## [0.9.9] - 2026-12-24
 
 Full release notes: [`docs/releases/v0.9.9.md`](docs/releases/v0.9.9.md).

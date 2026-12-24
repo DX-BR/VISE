@@ -59,6 +59,8 @@ For example, interiors 3_3 key `0x24F99B4113561B3F` has six base mips and one ex
 
 The distance calculation at `0x54F0E50` can select zero extra levels. The reference selector at `0x4DE7E10` distinguishes a tier-zero reference from an empty reference count (state 4). A cloned shader slot changes the key without adding that reference. Once the extended table is active and the game can resolve the new keys, the plugin uses the same tier-zero texture-set call as `0x4FCECB7`. This also requests a single-mip texture with no extra levels. The `base mips loaded` log comes from the game's set status check. Base groups for all additions consume texture memory for the lifetime of the set.
 
+The plugin checks the first bytes of the four texture-set functions before it calls them. Runners that map the game as a DLL, such as VODKA, rewrite the TLS load inside the lookup at `0x4F66960`, so those nine bytes are not compared. When a function does differ, the log names it and shows the bytes found.
+
 ## Configuration and coexistence
 
 - **With `texswap.asi`:** both plugins hook the same DirectStorage factory/queue slots for the same `.dgtex` (DGTX v2) files. Do not run `texswap.asi` and `vise-textures.asi` together; remove `plugins/texswap.asi` and move any existing `.dgtex` files into `mods/textures/` to switch.

@@ -13,6 +13,7 @@
 #include <Windows.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdarg>
@@ -24,6 +25,9 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <span>
+#include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -162,18 +166,30 @@ std::uint64_t game_word(std::uintptr_t rva) {
 }
 
 bool bind_sets() {
-    const auto bind = []<typename Fn>(Fn& fn, std::uintptr_t rva, std::uint64_t first) {
+    const auto bind = []<typename Fn>(Fn& fn, const char* what, std::uintptr_t rva, std::string_view pattern) {
+        std::array<std::uint8_t, 24> code{};
         const auto* p = reinterpret_cast<const void*>(g_game + rva);
-        if (!readable_ptr(p, 8, true) || word_at(p) != first) {
+        const std::span<std::uint8_t> head(code.data(), std::min(code.size(), (pattern.size() + 1) / 3));
+        const bool read = readable_ptr(p, head.size(), true) && safe_copy(head.data(), p, head.size());
+        if (!read || !code_matches(head, pattern)) {
+            std::string seen;
+            for (const auto byte : head) {
+                seen += format(" %02X", byte);
+            }
+            log_line(format("texture-set %s differs at RVA 0x%zX:%s", what, static_cast<std::size_t>(rva),
+                            read ? seen.c_str() : " not readable"));
             return false;
         }
         fn = reinterpret_cast<Fn>(g_game + rva);
         return true;
     };
-    return bind(g_sets.find, 0x4F66960, 0x8B486520EC834856ull) &&
-           bind(g_sets.request, 0x2EAEB0, 0x8348535557565641ull) &&
-           bind(g_sets.loaded, 0x4E3EE00, 0x4804A8D4C1058B48ull) &&
-           bind(g_sets.release, 0x4E3AF50, 0x4C118B20EC834856ull);
+    // Runners that map the game as a DLL rewrite the nine-byte TLS load in
+    // `find` (65 48 8B 04 25 58 00 00 00), so the bytes around it are checked.
+    return bind(g_sets.find, "lookup", 0x4F66960,
+                "56 48 83 EC 20 ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 89 CE 48 8B 00 83 B8 20 0B") &&
+           bind(g_sets.request, "request", 0x2EAEB0, "41 56 56 57 55 53 48 83") &&
+           bind(g_sets.loaded, "status", 0x4E3EE00, "48 8B 05 C1 D4 A8 04 48") &&
+           bind(g_sets.release, "release", 0x4E3AF50, "56 48 83 EC 20 8B 11 4C");
 }
 
 // The set and key-node pools are initialized separately from the texture
