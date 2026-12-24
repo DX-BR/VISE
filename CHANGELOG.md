@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **One-command GLB prop import (`scripts/stream-prop/import_prop.py`, `docs/custom-props.md`):** turns a `.glb` or `.gltf` model into a ready add-on prop: drawable, archetype with the model's own bounds, and `.dgtex` textures linked to it. The collision is one box of the model's size, or none (`--no-collision`). Several materials are baked into one atlas, unsupported features are named, and nothing is written when a part fails.
+- **Installed Props page (`scripts/examples/installed_props.luau`, `scripts/stream-prop/installed_props.py`):** lists the add-on props in `mods/stream` with their sizes under the menu's Extensions, and spawns or deletes them without typing a name. `import_prop.py` refreshes the list after each import.
 
 ## [0.9.9] - 2026-12-24
 

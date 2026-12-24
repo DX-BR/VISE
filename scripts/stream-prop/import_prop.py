@@ -11,7 +11,9 @@ writes everything the prop needs, and nothing if any part of it fails:
     <mods>/textures/my_chair.dgtex      its colours      (vise-textures)
     <mods>/textures/vise_import_*.dgtex plain gloss and relief, shared by all imports
 
-Scripts and the menu's Object Spawner then know the prop by its name.
+Scripts and the menu's Object Spawner then know the prop by its name. Beside a
+runner's scripts folder it also refreshes the list of the Installed Props page
+(installed_props.py).
 
 --donor is a folder (searched through) with two stock files extracted from your
 own game with OpenRAGE, see docs/custom-props.md: the drawable
@@ -37,6 +39,7 @@ import collision  # noqa: E402
 import dgtex  # noqa: E402
 import drawable_write  # noqa: E402
 import gltf  # noqa: E402
+import installed_props  # noqa: E402
 import map_types  # noqa: E402
 import rsc8  # noqa: E402
 import ttpf  # noqa: E402
@@ -331,6 +334,13 @@ def run(a):
           f'{size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m (wide, deep, high)')
     for path, _ in files:
         print(f'  wrote {path}')
+    if (mods.resolve().parent / 'scripts' / 'lib').is_dir():
+        try:
+            path, count, more = installed_props.write(mods)
+            print(f'  listed {count} prop(s) in {path}')
+            notes += more
+        except OSError as e:
+            notes.append(f'the list for the Installed Props page was not updated: {e}')
     for n in notes:
         print(f'  note: {n}')
     print(f'Restart the game, then spawn "{a.name}" (0x{mm3_64(a.name):016X}) from the Object Spawner or a script.')

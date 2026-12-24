@@ -53,6 +53,24 @@ part fails, nothing is written.
 - **From a distance** the colours fade to flat grey, as with any loose model:
   the game reads only the largest levels of its texture.
 
+### Pick props from a list in the game
+
+Copy [`scripts/examples/installed_props.luau`](../scripts/examples/installed_props.luau)
+into `<runner>/scripts/`. **VISE Menu -> Extensions & Custom Menus -> Installed
+Props** then lists your add-on props with their sizes: Enter puts one in front of
+you, frozen in place unless you switch that off, and two rows delete the last one
+or all of them.
+
+`import_prop.py` refreshes the list after each import. After copying a prop in or
+deleting one by hand, refresh it yourself, then restart the game:
+
+```text
+py -I scripts/stream-prop/installed_props.py --mods <runner>/mods
+```
+
+The page shows up to 150 props. Numbered pieces of another prop (`box_cone_0`
+beside `box`) are left out; `--pieces` lists them too.
+
 The steps below use the separate tools, for OBJ files, palette colours, several
 donor shaders or lighter models for the distance.
 

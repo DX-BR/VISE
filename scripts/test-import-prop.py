@@ -21,6 +21,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts" / "stream-prop"))
 import collision  # noqa: E402
 import gltf  # noqa: E402
 import import_prop  # noqa: E402
+import installed_props  # noqa: E402
 import map_types  # noqa: E402
 import rsc8  # noqa: E402
 from mesh import Mesh, _cross, _dot, _sub  # noqa: E402
@@ -410,6 +411,48 @@ class CollisionTests(Case):
         self.fails("not the expected one", collision.set_box, b"short", (0,) * 3, (1,) * 3)
 
 
+class InstalledPropsTests(Case):
+    def setUp(self):
+        super().setUp()
+        self.mods = self.dir / "mods"
+        self.addon = self.mods / "stream" / "pack" / "addon"
+        self.addon.mkdir(parents=True)
+
+    def prop(self, *names, typ):
+        (self.addon / f"{typ}.ztyp").write_bytes(rsc8.resource(stream_prop_tests.synthetic_map_types(names), b"", 0, 0))
+        for n in names:
+            (self.addon / f"{n}.zdr").write_bytes(b"")
+
+    def scan(self, **options):
+        fields = map_types.Meta.field
+        bounds = {"bbMin": 64, "bbMax": 80}  # not in the synthetic file: zeroes there
+        with patch.object(map_types.Meta, "field", lambda m, s, f: bounds.get(f) or fields(m, s, f)):
+            props, notes = installed_props.scan(self.mods, **options)
+        return [n for n, _ in props], notes
+
+    def test_props_with_an_archetype_are_listed(self):
+        self.prop("box", "box_cone_0", "box_cone_1", "lamp_post_2", typ="pack")
+        self.prop("chair", typ="chair")
+        (self.addon / "no_archetype.zdr").write_bytes(b"")
+        (self.mods / "stream" / "stock_override.zdr").write_bytes(b"")
+        self.assertEqual(self.scan(), (["box", "chair", "lamp_post_2"], []))
+        self.assertEqual(self.scan(pieces=True)[0], ["box", "box_cone_0", "box_cone_1", "chair", "lamp_post_2"])
+
+    def test_a_damaged_archetype_file_is_named(self):
+        self.prop("chair", typ="chair")
+        (self.addon / "bad.ztyp").write_bytes(b"bad")
+        names, notes = self.scan()
+        self.assertEqual(names, ["chair"])
+        self.assertIn("bad.ztyp", notes[0])
+
+    def test_the_list_file(self):
+        with patch.object(installed_props, "scan", lambda *a: ([("chair", (0.5, 1, 1.256))], [])):
+            path, count, _ = installed_props.write(self.mods)
+        self.assertEqual((path, count), (self.dir.resolve() / "scripts/lib/installed_props_list.luau", 1))
+        self.assertIn('return {\n    { "chair", 0.50, 1.00, 1.26 },\n}\n', path.read_text())
+        self.assertEqual([p.name for p in path.parent.iterdir()], [path.name])
+
+
 @unittest.skipUnless(HAS_PIL, "Pillow is not installed")
 class CommandTests(Case):
     """The whole command, with the donor's drawable and archetype writers stubbed."""
@@ -468,6 +511,11 @@ class CommandTests(Case):
         self.assertEqual(self.got_box, ((-2, 0, 0), (0, 0, 2), True))
         self.run_it("--no-collision")
         self.assertFalse(self.got_box[2])
+        self.assertFalse((self.dir / "scripts").exists())
+        (self.dir / "scripts" / "lib").mkdir(parents=True)
+        with patch.object(import_prop.installed_props, "write", return_value=("list", 3, [])) as write:
+            self.assertIn("listed 3 prop(s)", self.run_it())
+        write.assert_called_once_with(self.mods)
         added = {import_prop.dgtex.read_dgtex(p)["key"] for p in (self.mods / "textures").iterdir()}
         self.assertEqual({key for key, _ in self.slots.values()}, added)
         self.assertEqual(len(self.slots), 3)
