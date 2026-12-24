@@ -50,8 +50,10 @@ part fails, nothing is written.
 - **Collision** is one solid box around the whole model, for people, vehicles,
   objects and shots alike: nothing passes through its openings.
   `--no-collision` leaves it out, for a prop attached to a vehicle or a person.
-- **From a distance** the colours fade to flat grey, as with any loose model:
-  the game reads only the largest levels of its texture.
+- **From a distance** the prop keeps its colours: `vise-textures` holds the
+  small levels of every added texture in memory. If it still turns grey, look in
+  `vise.log` for `base mips loaded`; without that line the plugin is outdated or
+  could not bind to the game.
 
 ### Pick props from a list in the game
 
